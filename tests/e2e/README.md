@@ -78,10 +78,12 @@ This profile builds the checked-out source with Node 26.15.0, npm 12.2.3 and Met
 isolated primary database and serves `http://localhost:17300`. Use
 `WEKAN_E2E_HOST_OVERRIDE=localhost` with a new state directory. Changing this value
 on existing state is refused. The CLI 3.0.0 runs with Node 22.15.0 and its localhost
-tunnel. Phase 4 proved cloud access from Windows with a temporary IPv6 relay;
-Linux hosted tunneling remains a separate unverified profile. A successful local
-HTTP probe does not prove cloud reachability. A first approved hosted dispatch
-must prove this arrangement before any hosted reliability claim.
+tunnel. The [verified GitHub execution](https://github.com/AntonioVCruz/wekan/actions/runs/49540152782)
+built source `1da783d400d9035d0d0ad6d33266cf16249fca1f` and exercised this Linux
+tunnel profile: [all ten cases passed](https://app.testrigor.com/public/DtLMeE4EfcYiRzjzs/runs/TAvsYvL5CtTcLxYoo),
+with CLI exit 0 and zero JUnit failures, errors or skips. Exact remote case/flow
+identities and fixture shutdown were checked. This is one hosted compatibility
+execution. A successful local HTTP probe alone does not prove cloud reachability.
 
 The workflow uses GitHub's standard `ubuntu-24.04` x64 runner for a **public fork**.
 No separately provisioned runner, self-hosted agent, VM deployment or
@@ -94,8 +96,8 @@ installation, then 8 GiB free before building. The tool heap is capped at 4 GiB 
 the application/build-child heap at 6 GiB. A local fresh-source build completed
 under a 14 GiB/no-swap/four-CPU-quota scope using these flags; it used cached
 toolchain/npm downloads. This is resource-feasibility evidence, not hosted proof
-or a guarantee that every future dependency graph fits. The first hosted run must
-still establish the cold runner and cloud tunnel profile.
+or a guarantee that every future dependency graph fits. The linked hosted execution
+also verified the cold runner toolchain, source build and cloud tunnel profile.
 
 [ci/bootstrap.py](ci/bootstrap.py) installs both exact Node versions and the
 official versioned Meteor bootstrap into `.tools/ci-toolchain`, verifies each

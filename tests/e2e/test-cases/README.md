@@ -18,7 +18,7 @@ The `GUIDE` cases demonstrate how testRigor can exercise core WeKan workflows. T
 
 All guides have the `wekan-guide` label and an individual `wekan-guide-01` through `wekan-guide-05` label. Their priority labels are `wekan-p0` and `wekan-p1`. The primary label selects the original five cases and all five guides together.
 
-Use a dedicated disposable WeKan fixture with local registration enabled and the English desktop UI. Each case generates its own synthetic account, board, list, and cards. The runner resets only that fixture after the suite reaches a terminal state. Registration can create an administrator when run on an empty database.
+Use a dedicated disposable WeKan fixture with local registration enabled and the English desktop UI. Each case generates its own synthetic account, board, list, and cards. Each CI job starts a fresh fixture; cleanup stops its processes and GitHub disposes of the job VM. For local reuse, use the installer's reset command after the suite reaches a terminal state. Registration can create an administrator when run on an empty database.
 
 Enable `WITH_API=true` on this fixture for the board Export and Import controls. T03 uses separate Chrome sessions and accepts the in-app invitation. T05 expects a FILE Test Data entry named `wekan-e2e-attachment-fixture` containing [wekan-attachment-probe.txt](../fixtures/wekan-attachment-probe.txt).
 
