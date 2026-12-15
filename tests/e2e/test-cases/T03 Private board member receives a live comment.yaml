@@ -1,0 +1,37 @@
+customSteps: |
+  grab url and save it as "wekanStart"
+  wekan-register-and-create-private-list
+  generate from regex "E2E handoff card [a-z0-9]{16}", and save as "newCard"
+  wekan-add-fixture-card
+  generate from regex "wkcolleague[a-z0-9]{16}", and save as "colleagueUser"
+  generate from regex "E2E handoff acknowledged [a-z0-9]{16}", and save as "fixtureComment"
+  start browser "Colleague" and switch
+  open url stored value "wekanStart"
+  click link "Register"
+  enter stored value "colleagueUser" into "Username"
+  enter from the string with parameters "${colleagueUser}@example.invalid" into "Email"
+  enter stored value "fixturePassword" into "Password"
+  enter stored value "fixturePassword" into "Password (again)"
+  click button "Register"
+  check that "Add Board" is visible
+  check that page doesn't contain stored value from "fixtureBoard"
+  switch to browser "default"
+  click "Open Sidebar or Close Sidebar"
+  click "Add Members"
+  enter stored value "colleagueUser" into "Email Address"
+  type arrow right
+  check that input "Email Address" has value stored value "colleagueUser" and stop test if fails
+  click stored value "colleagueUser"
+  click "Close popup" if exists
+  click stored value "newCard" below stored value "fixtureList"
+  check that page doesn't contain stored value from "fixtureComment"
+  switch to browser "Colleague"
+  check that stored value "fixtureBoard" is visible
+  click button "Accept"
+  click stored value "fixtureBoard" if exists
+  check that stored value "newCard" below stored value "fixtureList" is visible
+  click stored value "newCard" below stored value "fixtureList"
+  wekan-post-fixture-comment
+  switch to browser "default"
+  check that page contains stored value from "fixtureComment"
+labels: [wekan-phase4-primary, wekan-t03]
