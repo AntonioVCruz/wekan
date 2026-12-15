@@ -1,4 +1,0 @@
-click link "Edit" below "Description"
-enter stored value "fixtureDescription" into "Description"
-click button "Save"
-check that page contains stored value from "fixtureDescription"

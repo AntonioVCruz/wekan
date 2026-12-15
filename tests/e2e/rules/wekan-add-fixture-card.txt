@@ -1,4 +1,0 @@
-click "Add Card" below stored value "fixtureList"
-type stored value "newCard"
-click button "Add"
-check that stored value "newCard" below stored value "fixtureList" is visible

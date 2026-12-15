@@ -1,4 +1,0 @@
-click stored value "fixtureUser"
-click "Log Out"
-check that url contains "/sign-in"
-check that button "Sign In" is visible

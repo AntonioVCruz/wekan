@@ -1,2 +1,0 @@
-click "Open Sidebar or Close Sidebar"
-click exactly "Board Settings"

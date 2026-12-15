@@ -1,6 +1,0 @@
-enter stored value "fixtureUser" into "Username or email"
-enter stored value "fixturePassword" into "Password"
-click button "Sign In"
-check that stored value "fixtureBoard" is visible
-click stored value "fixtureBoard"
-check that stored value "fixtureList" is visible

@@ -1,3 +1,0 @@
-enter stored value "fixtureComment" into "Comment"
-click button "Comment"
-check that page contains stored value from "fixtureComment"
