@@ -108,7 +108,7 @@ official bootstrap archive. The script uses the archive selected by Meteor's
 official shell installer, avoiding a global launcher or modifying an existing
 Meteor home. Ubuntu Python 3.12.3, Bash, Git, curl, util-linux, iproute2 and CA
 certificates come from the runner image; the workflow installs libatomic1 through
-Ubuntu apt. It records the actual image version and resources. Download/extraction
+the repository's apt helper. It records the actual image version and resources. Download/extraction
 failure leaves an incomplete marker and reuse is refused. No cross-run toolchain
 cache or artifacts from another workflow are trusted. GitHub disposes of the VM
 after the job, including cancellation; normal cleanup also stops this fixture and
