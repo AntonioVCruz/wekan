@@ -1,0 +1,51 @@
+customSteps: |
+  grab url and save it as "wekanStart"
+  wekan-register-and-create-private-list
+  generate from regex "GUIDE shared card [a-z0-9]{16}", and save as "newCard"
+  wekan-add-fixture-card
+  generate from regex "wkreader[a-z0-9]{16}", and save as "readerUser"
+  start browser "Reader" and switch
+  open url stored value "wekanStart"
+  click link "Register"
+  enter stored value "readerUser" into "Username"
+  enter from the string with parameters "${readerUser}@example.invalid" into "Email"
+  enter stored value "fixturePassword" into "Password"
+  enter stored value "fixturePassword" into "Password (again)"
+  click button "Register"
+  check that "Add Board" is visible
+  check that page doesn't contain stored value from "fixtureBoard"
+  switch to browser "default"
+  click "Open Sidebar or Close Sidebar"
+  click "Add Members"
+  enter stored value "readerUser" into "Email Address"
+  type arrow right
+  check that input "Email Address" has value stored value "readerUser" and stop test if fails
+  click stored value "readerUser"
+  click "Close popup" if exists
+  click stored value "readerUser" below "Members"
+  click "Change permissions"
+  click exactly "Read Only"
+  click "Close popup" if exists
+  click stored value "newCard" below stored value "fixtureList"
+  generate from regex "GUIDE original description [a-z0-9]{16}", and save as "fixtureDescription"
+  wekan-set-fixture-description
+  switch to browser "Reader"
+  check that stored value "fixtureBoard" is visible
+  click button "Accept"
+  click stored value "fixtureBoard" if exists
+  click stored value "newCard" below stored value "fixtureList"
+  check that page contains stored value from "fixtureDescription"
+  check that page doesn't contain link "Edit" below "Description"
+  check that page doesn't contain "Add Checklist" below "Checklists"
+  switch to browser "default"
+  generate from regex "GUIDE owner updated description [a-z0-9]{16}", and save as "fixtureDescription"
+  wekan-set-fixture-description
+  switch to browser "Reader"
+  check that page contains stored value from "fixtureDescription"
+  click "Close Card"
+  reload
+  click stored value "newCard" below stored value "fixtureList"
+  check that page contains stored value from "fixtureDescription"
+  check that page doesn't contain link "Edit" below "Description"
+  check that page doesn't contain "Add Checklist" below "Checklists"
+labels: [wekan-phase4-primary, wekan-guide, wekan-guide-05, wekan-p1]
