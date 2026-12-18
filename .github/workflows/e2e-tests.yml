@@ -1,0 +1,138 @@
+name: Optional testRigor browser E2E
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: testrigor-ci
+    outputs:
+      ready: ${{ steps.config.outputs.ready }}
+    steps:
+      # No checkout, caller-supplied code, or artifacts in this privileged gate.
+      - name: Check trusted ref and opt-in configuration
+        id: config
+        shell: bash
+        env:
+          CI_ENABLED: ${{ vars.TESTRIGOR_CI_ENABLED }}
+          CI_REPOSITORY_PUBLIC: ${{ github.event.repository.private == false }}
+          CI_REPOSITORY: ${{ vars.TESTRIGOR_CI_REPOSITORY }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+          TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+          CI_OWNERSHIP: ${{ vars.TESTRIGOR_CI_OWNERSHIP }}
+          CI_RETRY_PROFILE: ${{ vars.TESTRIGOR_RETRY_PROFILE }}
+          CI_TOKEN_TYPE: ${{ vars.TESTRIGOR_CI_TOKEN_TYPE }}
+        run: |
+          ready=false
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" &&
+                -n "$CI_REPOSITORY" && "$GITHUB_REPOSITORY" == "$CI_REPOSITORY" &&
+                "$CI_ENABLED" == true && "$CI_REPOSITORY_PUBLIC" == true && -n "$TESTRIGOR_API_KEY" &&
+                "$TESTRIGOR_SUITE_ID" == DtLMeE4EfcYiRzjzs &&
+                "$CI_OWNERSHIP" == DtLMeE4EfcYiRzjzs:exclusive-primary &&
+                "$CI_RETRY_PROFILE" == 'reruns=0;previous-click=false;chrome=1' &&
+                "$CI_TOKEN_TYPE" == PAT ]]; then
+            ready=true
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          if [[ "$ready" != true ]]; then
+            echo 'E2E skipped: untrusted ref or missing approved configuration. No E2E proof.'
+            echo "GitHub Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo 'No testRigor run started.'
+          fi
+
+  e2e:
+    needs: gate
+    if: needs.gate.outputs.ready == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    # Standard public-repository GitHub VM; no self-hosted runner or VM deployment.
+    runs-on: ubuntu-24.04
+    environment: testrigor-ci
+    timeout-minutes: 90
+    concurrency:
+      group: testrigor-suite-${{ vars.TESTRIGOR_SUITE_ID }}
+      cancel-in-progress: false
+    env:
+      WEKAN_E2E_SOURCE: ${{ github.workspace }}
+      WEKAN_E2E_REVISION: ${{ github.sha }}
+      WEKAN_E2E_STATE: ${{ github.workspace }}/.tools/ci-fixture
+      WEKAN_E2E_HOST_OVERRIDE: localhost
+      TMPDIR: ${{ github.workspace }}/.tools/tmp
+      PYTHONDONTWRITEBYTECODE: '1'
+      WEKAN_CI_TOOLCHAIN: ${{ github.workspace }}/.tools/ci-toolchain
+      npm_config_cache: ${{ github.workspace }}/.tools/npm-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check standard runner and offline CI guards
+        run: |
+          mkdir -p "$TMPDIR"
+          /usr/bin/python3 tests/e2e/ci/resources.py
+          /usr/bin/python3 tests/e2e/ci/test_ci.py
+      - name: Install checksum-pinned job-local toolchain
+        run: |
+          bash releases/apt-install.sh libatomic1
+          /usr/bin/python3 tests/e2e/ci/bootstrap.py
+      - name: Check pinned native build helpers
+        run: |
+          export PATH="$WEKAN_CI_TOOLCHAIN/node-v26.15.0-linux-x64/bin:$WEKAN_CI_TOOLCHAIN/home/.meteor:$PATH"
+          /usr/bin/python3 tests/e2e/ci/resources.py --build
+          node tests/run-node-suites.cjs meteor3BuildMenu playwrightBaseUrlMatchesRootUrl playwrightReachableServer playwrightSingleSpec
+      - name: Build checked-out application and start dedicated fixture
+        env:
+          TOOL_NODE_FLAGS: --max-old-space-size=4096
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          export HOME="$WEKAN_CI_TOOLCHAIN/home"
+          export PATH="$WEKAN_CI_TOOLCHAIN/node-v26.15.0-linux-x64/bin:$HOME/.meteor:$PATH"
+          bash tests/e2e/install-wekan.sh build
+          bash tests/e2e/install-wekan.sh install primary
+          bash tests/e2e/install-wekan.sh status primary
+      - name: Install pinned CLI
+        run: |
+          export PATH="$WEKAN_CI_TOOLCHAIN/node-v22.15.0-linux-x64/bin:$PATH"
+          bash tests/e2e/ci/install-cli.sh "$GITHUB_WORKSPACE/.tools/testrigor-cli"
+      - name: Run exact ten-case scope and capture exit and public link
+        # This is the only source-executing step receiving the designated credential.
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+          TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+          CI_ENABLED: ${{ vars.TESTRIGOR_CI_ENABLED }}
+          CI_REPOSITORY_PUBLIC: ${{ github.event.repository.private == false }}
+          CI_REPOSITORY: ${{ vars.TESTRIGOR_CI_REPOSITORY }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CI_OWNERSHIP: ${{ vars.TESTRIGOR_CI_OWNERSHIP }}
+          CI_RETRY_PROFILE: ${{ vars.TESTRIGOR_RETRY_PROFILE }}
+          CI_TOKEN_TYPE: ${{ vars.TESTRIGOR_CI_TOKEN_TYPE }}
+        run: |
+          export PATH="$WEKAN_CI_TOOLCHAIN/node-v22.15.0-linux-x64/bin:$PATH"
+          /usr/bin/python3 tests/e2e/ci/run.py
+      - name: Stop fixture and collect minimal failure diagnostics
+        if: always()
+        run: /usr/bin/python3 tests/e2e/ci/cleanup.py
+      - name: Upload minimal exact evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testrigor-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.sha }}
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            .tools/testrigor-results/*/manifest.json
+            .tools/testrigor-results/*/cli-exit.json
+            .tools/testrigor-results/*/run-identity.json
+            .tools/testrigor-results/*/exact-results.json
+            .tools/testrigor-results/*/result.json
+            .tools/testrigor-results/*/junit.xml
+            .tools/testrigor-results/cleanup.json
+            .tools/testrigor-results/failure-log-summary.json
+            .tools/testrigor-results/resources-start.json
+            .tools/testrigor-results/resources-build.json
+            .tools/ci-toolchain/.ready.json
+          include-hidden-files: true
